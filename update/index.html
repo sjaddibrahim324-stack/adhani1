@@ -32,11 +32,21 @@ section{display:none}section.on{display:block}
 #st{font-size:13px;margin-top:6px}
 details{margin-top:8px}summary{padding:10px 0;color:#f0c86a;font-weight:bold}
 #count{font-size:56px;text-align:center}
-</style></head><body>
+
+body{padding-bottom:84px}
+#tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:#12233a;border-top:1px solid #ffffff1a;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));z-index:20}
+#tabs button{flex:1;background:none;color:#9ab;font-size:11px;font-weight:normal;margin:0;padding:6px 2px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:2px;width:auto}
+#tabs button span{font-size:22px;line-height:1}
+#tabs button.on{background:#ffffff14;color:#f0c86a;font-weight:bold}
+#first{position:fixed;inset:0;background:#0d1b2a;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+#first.on{display:flex}#first h2{color:#f0c86a;font-size:26px;margin:0 0 6px}#first p{color:#cde;margin:0 0 22px}
+#first button{font-size:20px;padding:18px;margin:8px 0;max-width:340px}
+#occ{font-size:13px;color:#f0c86a;min-height:0}
+</style><style id="theme"></style></head><body>
 
 <header>
  <button id="mbtn" onclick="toggleMenu(event)">⋮</button>
- <div class="t"><div id="greg"></div><div id="hij"></div></div>
+ <div class="t"><div id="greg"></div><div id="hij"></div><div id="occ"></div></div>
  <div class="sp"></div>
 </header>
 <div id="menu">
@@ -47,6 +57,9 @@ details{margin-top:8px}summary{padding:10px 0;color:#f0c86a;font-weight:bold}
  <button onclick="go('set')">⚙️ الإعدادات</button>
 </div>
 
+<nav id="tabs"></nav>
+<div id="first"><h2>بسم الله الرحمن الرحيم</h2><p>اختر مذهبك حتى يناسب التطبيق مواقيتك ومناسباتك</p>
+ <button onclick="pickSect('shia')">شيعي (جعفري)</button><button class="g" onclick="pickSect('sunni')">سني</button></div>
 <section id="home" class="on">
  <div class="c big"><div id="nl">الأذان القادم</div><div id="nt">-</div><div id="nc">-</div><div id="st"></div></div>
  <div class="c" id="times"></div>
@@ -149,7 +162,7 @@ function draw(){
  $('hij').textContent=`${h.d} ${months[h.m-1]} ${h.y} هـ`;
  $('times').innerHTML=Object.keys(names).map(k=>`<div class="r"><span>${names[k]}</span><span class="n">${fmt(t[k])}</span></div>`).join('');
  $('ram').style.display=h.m==9?'block':'none';
- if(h.m==9)$('ram').innerHTML=`<h3>🌙 رمضان مبارك</h3>الإمساك: ${fmt(new Date(t.fajr-6e5))}<br>الإفطار: ${fmt(t.maghrib)}`;
+ if(h.m==9)$('ram').innerHTML=`<h3>🌙 رمضان مبارك</h3>الإمساك: ${fmt(new Date(t.fajr-(IMS[$('sect').value]||10)*6e4))}<br>الإفطار: ${fmt(t.maghrib)}`;
  const ev=[["أول رمضان",9,1],["ليلة 19 رمضان",9,19],["ليلة 23 رمضان",9,23],["عيد الفطر",10,1],["يوم عرفة",12,9],["عيد الأضحى",12,10],["رأس السنة الهجرية",1,1],["عاشوراء",1,10],["المولد النبوي (12)",3,12],["المبعث / الإسراء",7,27],["منتصف شعبان",8,15],["أول رجب",7,1],["أول ذي القعدة",11,1]];
  if($('sect').value=='shia')ev.push(["الأربعين",2,20],["عيد الغدير",12,18],["المولد النبوي (17)",3,17]);
  $('ev').innerHTML=ev.map(([a,m,d])=>[a,until(m,d)]).filter(x=>x[1]!==null).sort((a,b)=>a[1]-b[1]).map(([a,i])=>`<div class="r"><span>${a}</span><span class="n">${i?'باقي '+i+' يوم':'اليوم'}</span></div>`).join('')}
@@ -245,7 +258,7 @@ function resched(){
  for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()+i);const t=times(d);
   for(const k of PR()){const x=+t[k];if(x>Date.now()){
    items.push({id:items.length+1,type:'adhan',time:x,title:'حان وقت الأذان',body:'أذان '+names[k]});
-   if(k=='fajr'&&hijri(d).m==9)items.push({id:2000+items.length,type:'imsak',time:x-6e5,title:'🌙 حان وقت الإمساك',body:'الإمساك'});
+   if(k=='fajr'&&hijri(d).m==9)items.push({id:2000+items.length,type:'imsak',time:x-(IMS[$('sect').value]||10)*6e4,title:'🌙 حان وقت الإمساك',body:'الإمساك'});
    if($('pre').checked)items.push({id:1000+items.length,type:'quran',time:x-6e5,title:'قبل الأذان بـ10 دقايق',body:names[k],url:url('quran')})}}}
  NATIVE.schedule(items)}
 
@@ -310,4 +323,25 @@ player.addEventListener('timeupdate',qtMark);
 {const __p=play;play=function(k){if(k=='quran'&&QT.n!=+$('sura').value)qtLoad();return __p(k)}}
 $('sura').addEventListener('change',qtLoad);$('qari').addEventListener('change',qtLoad);
 setTimeout(qtLoad,1200);
+
+/* ====================== تحديث 2: تبويبات، اختيار المذهب، أجواء الشهور ====================== */
+const IMS={shia:10,sunni:10}; /* دقايق الإمساك قبل الفجر لكل مذهب، تقدر تغيرها من هنا */
+const TABS=[['home','🕌','الأوقات'],['quran','📖','القرآن'],['tasbih','📿','المسبحة'],['events','🌙','المناسبات'],['set','⚙️','الإعدادات']];
+$('tabs').innerHTML=TABS.map(t=>'<button data-t="'+t[0]+'" onclick="go(\''+t[0]+'\')"><span>'+t[1]+'</span>'+t[2]+'</button>').join('');
+{const __go=go;go=function(id){__go(id);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==id))}}
+$('mbtn').style.visibility='hidden';go('home');
+function pickSect(v){$('sect').value=v;$('sect').onchange();put('sect_chosen','1');$('first').classList.remove('on')}
+if(get('sect_chosen','')!='1')$('first').classList.add('on');
+const TH=(bg,card,acc,tab)=>'body{background:'+bg+'}.c{background:'+card+'}#tabs{background:'+tab+'}h3,#hij,#nt,#occ,summary,#tabs button.on{color:'+acc+'}button:not(.g):not(#mbtn){background:'+acc+'}button.g,select,input[type=number]{background:'+card+';filter:brightness(1.35)}';
+function theme(){
+ const h=hijri(new Date()),sh=$('sect').value=='shia';let css='',occ='';
+ if(h.m==9){css=TH('#160f2b','#26194a','#ffd166','#1d1238');occ='🌙 رمضان كريم'}
+ else if(h.m==8){css=TH('#0b2626','#123d3b','#7fe0c8','#0e2f2d');occ='شعبان المكرّم'}
+ else if(h.m==10&&h.d<=3){css=TH('#0e2a1a','#1a4028','#ffd54a','#143522');occ='🎉 عيد فطر مبارك'}
+ else if(h.m==12&&h.d>=10&&h.d<=13){css=TH('#0e2a1a','#1a4028','#ffd54a','#143522');occ='🎉 عيد أضحى مبارك'}
+ else if(h.m==1&&sh){css=TH('#0b0b0b','#1a1a1a','#d9d9d9','#141414');occ=h.d<=10?'محرم الحرام، عظّم الله أجورنا':'محرم الحرام'}
+ else if(h.m==2&&sh){css=TH('#0e0e10','#1c1c20','#cfcfd6','#16161a');occ='صفر'}
+ $('theme').textContent=css;$('occ').textContent=occ}
+{const __d=draw;draw=function(){__d();try{theme()}catch(e){}}}
+draw();setInterval(()=>{try{theme()}catch(e){}},300000);
 </script></body></html>
